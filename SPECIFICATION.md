@@ -10,7 +10,7 @@ only when, they appear in all capitals.
 
 ## Names and secure transport
 
-The product is **Origo X**; the source ecosystem is **Origo Source (元源)**.
+The product is **Origo Reader**; the source ecosystem is **Origo Source (元源)**.
 ORSP means **Origo Source Protocol**. New sources MUST use `protocol:
 origo-source` at `/.well-known/origo-source.json`. New clients MUST accept both
 `origo-source` and the legacy `open-reading-source` identifier. The 1.x JSON

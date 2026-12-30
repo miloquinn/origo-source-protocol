@@ -13,8 +13,14 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "skills/origo-source-builder/"
-SKILL_FILES = (
+READER_FILES = (
     "SKILL.md",
+    "references/reader-rules.md",
+    "references/reader-orsp.md",
+)
+SKILL_FILES = (
+    *READER_FILES,
+    "scripts/prepare_reader.py",
     "agents/openai.yaml",
     "references/architecture.md",
     "references/contract-files.json",
@@ -24,7 +30,7 @@ SKILL_FILES = (
 )
 
 
-def build(*, ref="HEAD", worktree=False):
+def build(*, ref="HEAD", worktree=False, reader=False):
     commit = subprocess.check_output(
         ["git", "rev-parse", "--verify", ref + "^{commit}"], cwd=ROOT, text=True
     ).strip()
@@ -36,15 +42,27 @@ def build(*, ref="HEAD", worktree=False):
             ["git", "show", commit + ":" + path], cwd=ROOT
         ).replace(b"\r\n", b"\n")
 
-    files = {name: read(PREFIX + name) for name in SKILL_FILES}
-    paths = json.loads(files["references/contract-files.json"])
-    for path in paths:
-        if path.startswith("/") or ".." in Path(path).parts:
-            raise ValueError("Invalid contract resource path")
-        files["references/orsp/" + path] = read(path)
+    files = {
+        name: read(PREFIX + name) for name in (READER_FILES if reader else SKILL_FILES)
+    }
+    if reader:
+        # App imports accept only Markdown. Share routing and references with desktop.
+        intro, marker, _ = files["SKILL.md"].partition(b"## Developer tools")
+        if (
+            not marker
+            or len(intro) + sum(len(files[key]) for key in READER_FILES[1:]) > 12 * 1024
+        ):
+            raise ValueError("Invalid Skill boundary or reader tool budget")
+        files["SKILL.md"] = intro.rstrip() + b"\n"
+    else:
+        paths = json.loads(files["references/contract-files.json"])
+        for path in paths:
+            if path.startswith("/") or ".." in Path(path).parts:
+                raise ValueError("Invalid contract resource path")
+            files["references/orsp/" + path] = read(path)
     version = json.loads(read("examples/origo-source.json"))["protocolVersion"]
     starter_version = re.search(
-        rb'PROTOCOL_VERSION = "([0-9]+\.[0-9]+)"', files["assets/server.py"]
+        rb'PROTOCOL_VERSION = "([0-9]+\.[0-9]+)"', read(PREFIX + "assets/server.py")
     )[1].decode()
     if starter_version != version:
         raise ValueError("Starter and canonical protocol versions differ")
@@ -52,6 +70,8 @@ def build(*, ref="HEAD", worktree=False):
         "schemaVersion": 1,
         "name": "origo-source-builder",
         "brand": "Origo Source",
+        "product": "Origo Reader",
+        "target": "reader" if reader else "desktop",
         "chineseName": "元源",
         "protocol": "origo-source",
         "protocolVersion": version,
@@ -64,9 +84,10 @@ def build(*, ref="HEAD", worktree=False):
             for path, data in sorted(files.items())
         },
     }
-    files["references/bundle-manifest.json"] = (
-        json.dumps(receipt, ensure_ascii=False, indent=2) + "\n"
-    ).encode()
+    if not reader:
+        files["references/bundle-manifest.json"] = (
+            json.dumps(receipt, ensure_ascii=False, indent=2) + "\n"
+        ).encode()
     stream = io.BytesIO()
     with ZipFile(stream, "w") as archive:
         for path, data in sorted(files.items()):
@@ -95,10 +116,23 @@ def main():
         "--output", type=Path, default=ROOT / "dist/origo-source-builder.zip"
     )
     args = parser.parse_args()
-    data, receipt = build(ref=args.ref, worktree=args.worktree)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_bytes(data)
-    args.output.with_suffix(".json").write_text(
+    write_packages(args.output, args.ref, args.worktree)
+
+
+def write_packages(output, ref, worktree):
+    data, receipt = build(ref=ref, worktree=worktree)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    mobile = output.with_name(output.stem + "-reader.zip")
+    reader_data, reader_receipt = build(
+        ref=receipt["sourceCommit"], worktree=worktree, reader=True
+    )
+    mobile.write_bytes(reader_data)
+    mobile.with_suffix(".json").write_text(
+        json.dumps(reader_receipt, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    output.write_bytes(data)
+    output.with_suffix(".json").write_text(
         json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(

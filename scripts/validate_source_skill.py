@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 import shutil
 import socket
 import ssl
@@ -59,6 +60,86 @@ def main():
             manifest["protocolVersion"] == receipt["protocolVersion"],
             "Bundle version provenance",
         )
+        reader, reader_meta = build(worktree=True, reader=True)
+        check(reader == build(worktree=True, reader=True)[0], "Deterministic app ZIP")
+        check(reader_meta["sourceCommit"] == receipt["sourceCommit"], "Single source")
+        with ZipFile(io.BytesIO(reader)) as mobile:
+            names = mobile.namelist()
+            check(names[0] == "origo-source-builder/SKILL.md", "App entry first")
+            check(
+                len(names) == 3 and all(n.endswith(".md") for n in names),
+                "Markdown only",
+            )
+            check(
+                sum(len(mobile.read(n)) for n in names) < 12 * 1024,
+                "Shared tool budget",
+            )
+            check(
+                (root / names[0]).read_bytes().startswith(mobile.read(names[0])),
+                "Shared routing",
+            )
+            for name in names[1:]:
+                check(
+                    mobile.read(name) == (root / name).read_bytes(), "Shared reference"
+                )
+                check(
+                    Path(name).name.encode() in mobile.read(names[0]),
+                    "Reference linked",
+                )
+        rules = (skill / "references/reader-rules.md").read_text(encoding="utf-8")
+        example = json.loads(re.search(r"```json\n(.*?)\n```", rules, re.DOTALL)[1])
+        converter = [sys.executable, str(skill / "scripts/prepare_reader.py")]
+
+        def convert(value, *, valid=True):
+            src, dest = root / "in.json", root / "out.json"
+            src.write_text(json.dumps(value), encoding="utf-8")
+            command = [*converter, str(src), "--output", str(dest)]
+            result = subprocess.run(command, capture_output=True, check=False)
+            if not valid:
+                check(
+                    result.returncode != 0 and not dest.exists(),
+                    "Reject malformed input",
+                )
+                return
+            check(result.returncode == 0, "Convert offline")
+            saved = dest.read_bytes()
+            check(
+                subprocess.run(command, capture_output=True, check=False).returncode
+                != 0
+                and dest.read_bytes() == saved,
+                "Never overwrite output",
+            )
+            dest.unlink()
+            return json.loads(saved)
+
+        encoded = {**example, "ruleSearch": json.dumps(example["ruleSearch"])}
+        check(
+            convert(encoded) == example and convert([encoded]) == [example],
+            "Rules round trip",
+        )
+        convert([{**example, "ruleToc": {}}], valid=False)
+        convert(
+            {**example, "bookSourceUrl": "https://user:pass@example.org"}, valid=False
+        )
+        convert({"protocol": "origo-source", "id": "source"}, valid=False)
+        stale = {**example, "_openReadingReadingChainVerifiedAt": 123}
+        check(convert(stale) == example, "Clear previous verification")
+        browse = {
+            **example,
+            "exploreUrl": "Featured::/browse",
+            "ruleSearch": {"bookList": ".item", "name": "a@text"},
+        }
+        del browse["searchUrl"]
+        check(convert(browse) == browse, "Discovery fallback without explicit book URL")
+        convert({**browse, "enabledExplore": False}, valid=False)
+        for extra in (
+            {"sourceUrls": ["https://example.org"]},
+            {"header": "Cookie: hidden"},
+            {"bookSourceType": 2},
+            {"jsLib": "example"},
+            {"searchUrl": "/?token=x"},
+        ):
+            convert({**example, **extra}, valid=False)
         project = root / "my-source"
         command = [
             sys.executable,
@@ -122,7 +203,15 @@ def main():
                 "Canonical Origo Source identity",
             )
             legacy, legacy_headers = get("/.well-known/open-reading-source.json")
+            check(
+                convert(discovery) == legacy,
+                "Convert real discovery for installed readers",
+            )
+            check(convert(legacy) == legacy, "Keep existing discovery intact")
+            convert({**discovery, "capabilities": ["search"]}, valid=False)
             contracts.validator("discovery").validate(legacy)
+            convert({**discovery, "languages": "en"}, valid=False)
+            convert({**discovery, "description": {}}, valid=False)
             check(
                 legacy["protocol"] == "open-reading-source",
                 "Legacy readers receive legacy identifier",
@@ -182,9 +271,9 @@ def main():
             contracts.validator("updates", "UpdateState").validate(first)
             get(book + "/updates", 304, {"If-None-Match": etags["ETag"]})
             library = json.loads(before)
-            library["books"][0]["chapters"][0][
-                "content"
-            ] = "修订后的原创文字，章节数量保持不变。"
+            library["books"][0]["chapters"][0]["content"] = (
+                "修订后的原创文字，章节数量保持不变。"
+            )
             replace(library)
             changed, _ = get(book + "/updates")
             check(

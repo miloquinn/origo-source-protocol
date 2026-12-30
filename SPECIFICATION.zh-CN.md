@@ -12,7 +12,7 @@
 
 ## 名称与安全传输
 
-产品名称为 **Origo X**，书源生态名称为 **Origo Source（元源）**，
+产品名称为 **Origo Reader**，书源生态名称为 **Origo Source（元源）**，
 ORSP 全称为 **Origo Source Protocol**。新书源必须在
 `/.well-known/origo-source.json` 使用 `protocol: origo-source`。
 新客户端必须接受此标识与旧 `open-reading-source`，拒绝其他未知标识。

@@ -1,6 +1,6 @@
 # Origo Source
 
-**Origo Source (元源)** is the source ecosystem for **Origo X**. Its HTTP(S)
+**Origo Source (元源)** is the source ecosystem for **Origo Reader**. Its HTTP(S)
 contract is **Origo Source Protocol (ORSP)**. New sources use `origo-source`,
 `/.well-known/origo-source.json` and `X-Origo-Source-*` headers. HTTPS is the
 recommended public transport; HTTP remains supported. Old Open Reading names
@@ -142,7 +142,7 @@ registries; registries do not redefine the wire protocol. See
 
 This project does not operate an official source directory and does not accept
 source-listing submissions. The `registry/` directory is reference tooling for
-independent communities only; the official Origo X app does not consume
+independent communities only; the official Origo Reader app does not consume
 its generated output. See [SOURCE_POLICY.md](SOURCE_POLICY.md).
 
 ## Responsible use
@@ -207,4 +207,4 @@ reader credentials or extra headers.
 
 ## Source builder Skill
 
-`skills/origo-source-builder/` includes a runnable, file-backed core/text source, chapter updates, scaffolding and canonical profile references. Build from a committed ref with `python scripts/build_source_skill.py`; validate scaffolding and real HTTP with `python scripts/validate_source_skill.py`. The website presents Origo Source at [open.xxread.top/sources](https://open.xxread.top/sources).
+`skills/origo-source-builder/` supports traditional rules and ORSP. Import the [Markdown package](https://xorigox.com/origo-source-builder-reader.zip) in Origo Reader. The [desktop package](https://xorigox.com/origo-source-builder.zip) includes an offline converter and a runnable, file-backed core/text source, chapter updates, scaffolding and canonical profile references. Build from a committed ref with `python scripts/build_source_skill.py`; validate scaffolding and real HTTP with `python scripts/validate_source_skill.py`. The website presents Origo Source at [xorigox.com/sources](https://xorigox.com/sources).

@@ -1,6 +1,6 @@
 # 元源（Origo Source）
 
-**元源（Origo Source）** 是 **Origo X** 的书源生态，协议名称为
+**元源（Origo Source）** 是 **Origo Reader** 的书源生态，协议名称为
 **ORSP（Origo Source Protocol）**。新书源使用 `origo-source` 标识、
 `/.well-known/origo-source.json` 发现入口与 `X-Origo-Source-*` 请求头。
 支持 HTTP 和 HTTPS，公开服务推荐 HTTPS；Open Reading 旧名称仅作为兼容别名。
@@ -172,7 +172,7 @@ dart run tool/discovery_conformance_test.dart
 详细边界参见 [ECOSYSTEM.zh-CN.md](ECOSYSTEM.zh-CN.md)。
 
 本项目不运营官方书源目录，也不接受书源收录投稿。`registry/` 仅保留为独立社区可自行采用
-的参考格式和工具；Origo X 官方 App 不读取其中生成的索引。详细边界见
+的参考格式和工具；Origo Reader 官方 App 不读取其中生成的索引。详细边界见
 [书源与权利政策](SOURCE_POLICY.zh-CN.md)。
 
 ## 合法与负责任地使用
@@ -183,7 +183,7 @@ ORSP 面向原创内容、公共领域内容以及已获得合法授权的内容
 协议本身不授予任何内容版权或访问权限。书源运营者负责确认内容授权，客户端开发者也
 应提供清晰的来源信息与移除机制。
 
-协议兼容不构成内容合法性认证。Origo X 官方项目不提供书源地址，用户添加的每个
+协议兼容不构成内容合法性认证。Origo Reader 官方项目不提供书源地址，用户添加的每个
 书源均由其独立选择。
 
 ## 参与贡献
@@ -230,6 +230,6 @@ python scripts/probe_source.py https://books.example.org/.well-known/origo-sourc
 只有封面缺失或实际加载、解码失败时才查询详情。需要防盗链或令牌保护的书源必须自行代理
 图片，不能要求阅读器携带凭据或额外请求头。
 
-## 元源搭建 Skill
+## 开元阅读书源 Skill
 
-`skills/origo-source-builder/` 提供可运行的文字书源、章节更新、脚手架与规范引用。`python scripts/build_source_skill.py` 从指定 Git 提交生成自包含包；`python scripts/validate_source_skill.py` 验证解压后的生成项目与真实 HTTP。官网介绍入口为 [元源](https://open.xxread.top/sources)。
+`skills/origo-source-builder/` 适配开元阅读的传统规则与元源。应用内导入 [Markdown 包](https://xorigox.com/origo-source-builder-reader.zip)，电脑端下载 [开发包](https://xorigox.com/origo-source-builder.zip)，保留传统规则转换工具以及可运行的文字书源、章节更新、脚手架与规范引用。`python scripts/build_source_skill.py` 从指定 Git 提交生成自包含包；`python scripts/validate_source_skill.py` 验证解压后的生成项目与真实 HTTP。官网介绍入口为 [元源](https://xorigox.com/sources)。
